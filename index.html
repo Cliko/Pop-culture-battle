@@ -44,27 +44,28 @@
 <main id="app"></main>
 
 <script>
-// ===== Les 50 personnages de l'émission =====
+// ===== Les 50 personnages =====
 const CHARACTERS = [
-  "Dark Vador", "Superman", "Galactus", "Sephiroth", "Meruem", "Kratos", "Doom Slayer",
-  "Homelander", "Slenderman", "Voldemort", "Aku (Samouraï Jack)", "Sauron", "Ogrest (Wakfu)",
-  "Adam Smasher", "Thragg (Invincible)", "Radahn (Elden Ring)", "Shadow the Hedgehog",
-  "Naruto (Hokage)", "Horus Lupercal", "Archimonde", "Mordekaiser", "Unicron",
-  "Jean-Baptiste Emmanuel Zorg", "Diablo", "Jiren", "Doomsday", "Obélix", "Le Roi-Liche",
-  "Sarah Kerrigan", "Albert Wesker", "Goku", "Krang", "Imu (One Piece)",
-  "L'Empereur de l'Humanité", "Asura (Asura's Wrath)", "Ganondorf", "Morgoth", "Dante (Devil May Cry)",
-  "Kaguya Ōtsutsuki", "Boros (One Punch Man)", "Bowser", "Beerus", "Cthulhu", "Akuma (Street Fighter)",
-  "Raven (DC)", "Magneto", "M. Indestructible", "Jean Grey (Phénix)", "Obi-Wan Kenobi",
-  "Richard Aldana (Last Man)"
+  // Repris de l'émission
+  "Dark Vador", "Superman", "Galactus", "Goku", "Kratos", "Sephiroth", "Doom Slayer",
+  "Homelander", "Slenderman", "Voldemort", "Sauron", "Shadow the Hedgehog", "Obélix",
+  "Bowser", "Dante (Devil May Cry)", "Magneto", "Naruto (Hokage)", "Meruem",
+  "Jean-Baptiste Emmanuel Zorg", "Ganondorf",
+  // Nouveaux
+  "Batman", "Wonder Woman", "Hulk", "Thor", "Spider-Man", "Wolverine", "Iron Man", "Le Joker",
+  "Yoda", "Gandalf", "Harry Potter", "Godzilla", "King Kong", "Xénomorphe (Alien)", "Predator",
+  "T-800 (Terminator)", "John Wick", "Master Chief", "Link", "Samus Aran", "Geralt de Riv",
+  "Lara Croft", "Mewtwo", "Vegeta", "Monkey D. Luffy", "Ichigo Kurosaki", "All Might",
+  "Eren Jäger (Titan Assaillant)", "Optimus Prime", "Elsa (La Reine des neiges)"
 ];
-// Deck rouge : persos écartés dans l'émission, piochés à la place d'une carte inclassable
+// Deck rouge : réserve de persos classables, piochés à la place d'une carte jugée inclassable
 const EXTRA = [
-  "Femto (Berserk)", "Satoru Gojo", "Adria (Stargate SG-1)", "Herbert (Donjon)", "Agent Smith",
-  "Rodin (Bayonetta)", "Thanos", "Trigon", "Goultard le Barbare", "Dr Manhattan",
-  "Gaunter O'Dimm", "Shao Kahn", "Yujiro Hanma", "Zygarde"
+  "Captain America", "Aragorn", "Daenerys Targaryen", "Luke Skywalker", "Mario", "Sonic",
+  "Ryu (Street Fighter)", "Sub-Zero", "Ezio Auditore", "Cloud Strife", "Eleven (Stranger Things)",
+  "Hellboy", "Pikachu", "Astérix"
 ];
 const SWAPS = 5;
-const KEY = "pop-culture-battle-v2";
+const KEY = "pop-culture-battle-v3";
 // =============================================
 
 const $app = document.getElementById("app");
