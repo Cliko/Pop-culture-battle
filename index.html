@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Power Ranking – 50 personnages</title>
+<style>
+  :root { --bg:#0f1115; --card:#1a1d24; --line:#2a2f3a; --txt:#e8e8ec; --mut:#9aa0ad; --acc:#f5b301; --ok:#3ecf8e; --bad:#ff5c5c; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--txt); }
+  main { max-width:960px; margin:0 auto; padding:16px; }
+  h1 { font-size:1.4rem; margin:.2em 0 .6em; } h2 { font-size:1.1rem; }
+  .muted { color:var(--mut); font-size:.9rem; }
+  textarea, input { width:100%; background:var(--card); color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:10px; font:inherit; }
+  textarea { min-height:220px; }
+  button { background:var(--acc); color:#111; border:0; border-radius:8px; padding:10px 16px; font-weight:600; cursor:pointer; font:inherit; font-weight:600; }
+  button.ghost { background:transparent; color:var(--txt); border:1px solid var(--line); }
+  button:disabled { opacity:.4; cursor:default; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:10px 0; }
+  .draw { background:linear-gradient(135deg,#2b2140,#1a2a3a); border:2px solid var(--acc); border-radius:14px; padding:22px; text-align:center; font-size:1.5rem; font-weight:700; margin:12px 0; position:sticky; top:0; z-index:2; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:6px; }
+  .slot { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px; min-height:44px; display:flex; gap:8px; align-items:center; cursor:pointer; font-size:.92rem; }
+  .slot .n { color:var(--acc); font-weight:700; min-width:24px; }
+  .slot.filled { cursor:default; }
+  .slot.empty:hover { border-color:var(--acc); }
+  .swap .slot.filled { cursor:pointer; }
+  .slot.sel { border-color:var(--ok); box-shadow:0 0 0 2px var(--ok) inset; }
+  table { width:100%; border-collapse:collapse; font-size:.9rem; }
+  th, td { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; }
+  th { color:var(--mut); font-weight:600; position:sticky; top:0; background:var(--bg); }
+  td.num { text-align:center; }
+  .err { color:var(--bad); }
+</style>
+</head>
+<body>
+<main id="app"></main>
+
+<script>
+// ===== À REMPLIR : les 50 personnages de la vidéo (un par ligne dans le tableau) =====
+const CHARACTERS = [
+  "Dark Vador", "Superman", "Galactus", "Sephiroth", "Meruem", "Kratos", "Doom Slayer",
+  "Homelander", "Slenderman", "Voldemort", "Aku (Samouraï Jack)", "Sauron", "Ogrest (Wakfu)",
+  "Adam Smasher", "Thragg (Invincible)", "Radahn (Elden Ring)", "Shadow the Hedgehog",
+  "Naruto (Hokage)", "Horus Lupercal", "Archimonde", "Mordekaiser", "Unicron",
+  "Jean-Baptiste Emmanuel Zorg", "Diablo", "Jiren", "Doomsday", "Obélix", "Le Roi-Liche",
+  "Sarah Kerrigan", "Albert Wesker", "Goku", "Krang", "Imu (One Piece)",
+  "L'Empereur de l'Humanité", "Asura (Asura's Wrath)", "Ganondorf", "Morgoth", "Dante (Devil May Cry)",
+  "Kaguya Ōtsutsuki", "Boros (One Punch Man)", "Bowser", "Beerus", "Cthulhu", "Akuma (Street Fighter)",
+  "Raven (DC)", "Magneto", "M. Indestructible", "Jean Grey (Phénix)", "Obi-Wan Kenobi",
+  "Richard Aldana (Last Man)"
+];
+// Deck rouge : persos écartés dans la vidéo ; on peut en piocher un à la place de la carte en cours
+const EXTRA = [
+  "Femto (Berserk)", "Satoru Gojo", "Adria (Stargate SG-1)", "Herbert (Donjon)", "Agent Smith",
+  "Rodin (Bayonetta)", "Thanos", "Trigon", "Goultard le Barbare", "Dr Manhattan",
+  "Gaunter O'Dimm", "Shao Kahn", "Yujiro Hanma", "Zygarde"
+];
+// ======================================================================================
+
+const SWAPS = 5;
+const KEY = "power-ranking-v1";
+const $app = document.getElementById("app");
+let S = load() || null;
+
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function render() {
+  if (!S) return setup();
+  if (S.phase === "handoff") return handoff();
+  if (S.phase === "place") return place();
+  if (S.phase === "swap") return swap();
+  if (S.phase === "results") return results();
+}
+
+function setup(msg = "") {
+  $app.innerHTML = `
+    <h1>Power Ranking – 50 personnages</h1>
+    <p class="muted">Chacun classe les personnages à l'aveugle : on pioche une carte, on la place définitivement de 1 à N sans connaître les suivantes. À la fin, ${SWAPS} échanges autorisés. Puis on compare.</p>
+    <h2>Personnages (un par ligne)</h2>
+    <textarea id="chars" placeholder="Goku&#10;Superman&#10;...">${esc(CHARACTERS.join("\n"))}</textarea>
+    <h2>Deck rouge (optionnel)</h2>
+    <p class="muted">Si une carte est inclassable, on la défausse et on pioche ici à la place. Le classement garde le même nombre de places.</p>
+    <textarea id="extra" style="min-height:120px">${esc(EXTRA.join("\n"))}</textarea>
+    <h2>Joueurs (séparés par des virgules)</h2>
+    <input id="players" placeholder="Benjamin, Alice, Bob">
+    <p class="err">${esc(msg)}</p>
+    <div class="row"><button id="go">Commencer</button></div>`;
+  document.getElementById("go").onclick = () => {
+    const chars = [...new Set(document.getElementById("chars").value.split("\n").map(s => s.trim()).filter(Boolean))];
+    const players = document.getElementById("players").value.split(",").map(s => s.trim()).filter(Boolean);
+    if (chars.length < 2) return setup("Ajoute au moins 2 personnages.");
+    if (!players.length) return setup("Ajoute au moins un joueur.");
+    const extra = [...new Set(document.getElementById("extra").value.split("\n").map(s => s.trim()).filter(Boolean))].filter(c => !chars.includes(c));
+    S = { chars, extra, players, cur: 0, rankings: {}, phase: "handoff" };
+    save(); render();
+  };
+}
+
+function startTurn() {
+  S.deck = shuffle(S.chars);
+  S.red = shuffle(S.extra || []);
+  S.slots = Array(S.chars.length).fill(null);
+  S.swapsLeft = SWAPS; S.sel = null;
+  S.phase = "place"; save(); render();
+}
+
+function handoff() {
+  const p = S.players[S.cur];
+  $app.innerHTML = `
+    <h1>Au tour de ${esc(p)}</h1>
+    <p class="muted">Les autres, ne regardez pas l'écran 👀</p>
+    <div class="row"><button id="go">Je suis ${esc(p)}, c'est parti</button><button class="ghost" id="reset">Recommencer à zéro</button></div>`;
+  document.getElementById("go").onclick = startTurn;
+  document.getElementById("reset").onclick = resetAll;
+}
+
+function grid(cls) {
+  return `<div class="grid ${cls}">` + S.slots.map((c, i) =>
+    `<div class="slot ${c ? "filled" : "empty"} ${S.sel === i ? "sel" : ""}" data-i="${i}"><span class="n">${i + 1}</span><span>${c ? esc(c) : ""}</span></div>`
+  ).join("") + `</div>`;
+}
+
+function place() {
+  const card = S.deck[0];
+  const left = S.deck.length;
+  $app.innerHTML = `
+    <h1>${esc(S.players[S.cur])} – placement</h1>
+    <p class="muted">Carte ${S.chars.length - left + 1} / ${S.chars.length}. Touche une case vide (1 = le plus puissant).</p>
+    <div class="draw">${esc(card)}</div>
+    <div class="row"><button class="ghost" id="red" ${S.red.length ? "" : "disabled"}>🟥 Carte rouge (${S.red.length} restantes)</button></div>
+    ${grid("")}`;
+  document.getElementById("red").onclick = () => {
+    if (!S.red.length || !confirm(`Défausser « ${card} » et piocher dans le deck rouge ?`)) return;
+    S.deck[0] = S.red.shift(); save(); render();
+  };
+  $app.querySelectorAll(".slot.empty").forEach(el => el.onclick = () => {
+    const i = +el.dataset.i;
+    if (!confirm(`Placer « ${card} » en n°${i + 1} ?`)) return;
+    S.slots[i] = card; S.deck.shift();
+    if (!S.deck.length) S.phase = "swap";
+    save(); render();
+  });
+}
+
+function swap() {
+  $app.innerHTML = `
+    <h1>${esc(S.players[S.cur])} – échanges</h1>
+    <p class="muted">Échanges restants : <b>${S.swapsLeft}</b>. Touche deux personnages pour les intervertir.</p>
+    <div class="row"><button id="done">Valider mon classement</button></div>
+    ${grid("swap")}`;
+  $app.querySelectorAll(".slot").forEach(el => el.onclick = () => {
+    if (!S.swapsLeft) return;
+    const i = +el.dataset.i;
+    if (S.sel === null) S.sel = i;
+    else if (S.sel === i) S.sel = null;
+    else { [S.slots[S.sel], S.slots[i]] = [S.slots[i], S.slots[S.sel]]; S.sel = null; S.swapsLeft--; }
+    save(); render();
+  });
+  document.getElementById("done").onclick = () => {
+    S.rankings[S.players[S.cur]] = S.slots.slice();
+    S.cur++;
+    S.phase = S.cur < S.players.length ? "handoff" : "results";
+    save(); render();
+  };
+}
+
+function results() {
+  const ps = S.players;
+  const all = [...new Set(ps.flatMap(p => S.rankings[p]))];
+  const rows = all.map(c => {
+    const ranks = ps.map(p => { const i = S.rankings[p].indexOf(c); return i < 0 ? null : i + 1; });
+    const got = ranks.filter(x => x !== null);
+    if (got.length < ranks.length) return { c, ranks, avg: Infinity, spread: "–" };
+    const avg = ranks.reduce((a, b) => a + b, 0) / ranks.length;
+    const spread = Math.max(...ranks) - Math.min(...ranks);
+    return { c, ranks, avg, spread };
+  }).sort((a, b) => a.avg - b.avg);
+  $app.innerHTML = `
+    <h1>Résultats</h1>
+    <p class="muted">Trié par rang moyen. « Écart » = désaccord max entre joueurs.</p>
+    <div class="row"><button id="copy">Copier en texte</button><button class="ghost" id="reset">Nouvelle partie</button></div>
+    <div style="overflow-x:auto"><table>
+      <tr><th>#</th><th>Personnage</th>${ps.map(p => `<th>${esc(p)}</th>`).join("")}<th>Moy.</th><th>Écart</th></tr>
+      ${rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.c)}</td>${r.ranks.map(x => `<td class="num">${x ?? "–"}</td>`).join("")}<td class="num">${isFinite(r.avg) ? r.avg.toFixed(1) : "–"}</td><td class="num">${r.spread}</td></tr>`).join("")}
+    </table></div>`;
+  document.getElementById("reset").onclick = resetAll;
+  document.getElementById("copy").onclick = () => {
+    const txt = rows.map((r, i) => `${i + 1}. ${r.c} (moy. ${isFinite(r.avg) ? r.avg.toFixed(1) : "–"} – ${ps.map((p, k) => `${p}: ${r.ranks[k] ?? "–"}`).join(", ")})`).join("\n");
+    navigator.clipboard?.writeText(txt).then(() => alert("Copié !"), () => prompt("Copie ce texte :", txt));
+  };
+}
+
+function resetAll() {
+  if (!confirm("Effacer la partie en cours ?")) return;
+  S = null; try { localStorage.removeItem(KEY); } catch (e) {} render();
+}
+
+render();
+</script>
+</body>
+</html>
