@@ -2,7 +2,7 @@
 
 Power ranking de 50 personnages de la pop culture, avec le déroulé de la vidéo
 « Les 50 personnages de fiction les plus puissants de tous les temps »
-(TheGreatReview, Bob Lennon, Benzaie, Sébastien Rassiat). La liste reprend 20 persos de l'émission et en ajoute 30.
+(TheGreatReview, Bob Lennon, Benzaie, Sébastien Rassiat). La liste reprend 20 persos de l'émission, ajoute 21 persos de la pop culture et 9 de la BD franco-belge.
 
 ## Déroulé
 1. Le **maître du jeu** crée la partie avec un mot de passe. Lui seul peut piocher, trancher et placer. « Verrouiller » repasse l'écran en lecture seule.
