@@ -10,7 +10,7 @@ Power ranking de 50 personnages de la pop culture, avec le déroulé de la vidé
 3. Le MJ place la carte dans une **case libre** de la zone (en vert). Le placement est définitif. S'il n'y a plus de place, c'est le « pas assez de marge » de l'émission : on la met où on peut.
 4. **Carte rouge** : on défausse un perso inclassable et on le remplace par un perso de la réserve (deck rouge).
 5. Une fois les 50 placés : **5 échanges** sous forme de revanches. Si le moins bien classé gagne, ils échangent leurs places.
-6. À tout moment avant la validation finale, le **MJ peut replacer** un perso avec « ✋ Replacer » : case vide = déplacement, case occupée = échange. C'est gratuit (hors des 5 échanges) et noté dans l'historique.
+6. À tout moment avant la validation finale, le **MJ peut replacer** avec « ✋ Replacer » : il sélectionne un ou plusieurs persos, puis « Insérer ailleurs » (le bloc prend la place touchée et le reste se décale) ou « Échanger / case vide » (un seul perso). Le dernier replacement peut être annulé. C'est gratuit (hors des 5 échanges) et noté dans l'historique.
 7. Classement final et historique de tous les duels.
 
 Note : le site est statique (GitHub Pages). Le mot de passe sert de verrou de partie, pas de vraie sécurité.

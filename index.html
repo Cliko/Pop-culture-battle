@@ -77,7 +77,7 @@ const $app = document.getElementById("app");
 let S = load();
 let unlocked = false;     // MJ déverrouillé (pas sauvegardé : il faut ressaisir le mot de passe après un rechargement)
 let swapSel = [];         // sélection pour une revanche
-let moveMode = false, moveFrom = null; // replacement libre par le MJ
+let moveMode = false, moveSel = [], moveStep = "select"; // replacement libre par le MJ
 
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 function load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
@@ -123,8 +123,8 @@ function header(sub) {
 function bindHeader() {
   const u = document.getElementById("unlock"), l = document.getElementById("lock");
   if (u) u.onclick = async () => { if (await askPassword()) { unlocked = true; render(); } };
-  if (l) l.onclick = () => { unlocked = false; swapSel = []; moveMode = false; moveFrom = null; render(); };
-  const m = document.getElementById("move"); if (m) m.onclick = () => { moveMode = !moveMode; moveFrom = null; swapSel = []; render(); };
+  if (l) l.onclick = () => { unlocked = false; swapSel = []; moveMode = false; moveSel = []; moveStep = "select"; render(); };
+  const m = document.getElementById("move"); if (m) m.onclick = () => { moveMode = !moveMode; moveSel = []; moveStep = "select"; swapSel = []; render(); };
   const n = document.getElementById("newgame"); if (n) n.onclick = resetAll;
 }
 
@@ -314,31 +314,70 @@ function logBlock(all = false) {
   if (!S.log.length) return "";
   const items = (all ? S.log : S.log.slice(-8)).slice().reverse();
   return `<h2>${all ? "Tous les duels" : "Derniers duels"}</h2><ul class="log">` +
-    items.map(d => d.m ? `<li>✋ MJ : <b>${esc(d.w)}</b> ${d.l ? `↔ <b>${esc(d.l)}</b> (n°${d.from + 1} ↔ n°${d.to + 1})` : `replacé du n°${d.from + 1} au n°${d.to + 1}`}</li>` :
+    items.map(d => d.m === 2 ? `<li>✋ MJ : <b>${d.names.map(esc).join(", ")}</b> ${d.names.length > 1 ? "insérés" : "inséré"} à partir du n°${d.to + 1} (décalage)</li>` :
+      d.m ? `<li>✋ MJ : <b>${esc(d.w)}</b> ${d.l ? `↔ <b>${esc(d.l)}</b> (n°${d.from + 1} ↔ n°${d.to + 1})` : `replacé du n°${d.from + 1} au n°${d.to + 1}`}</li>` :
       `<li>${d.r ? "⚔️ Revanche : " : ""}<b>${esc(d.w)}</b> bat ${esc(d.l)}${d.s ? " → échange" : ""}</li>`).join("") + `</ul>`;
+}
+
+function sameSlots(a, b) { return a && a.length === b.length && a.every((x, i) => x === b[i]); }
+function commitMove(entry, mutate) {
+  const before = S.slots.slice(), logLen = S.log.length;
+  mutate();
+  S.log.push(entry);
+  S.moveUndo = { before, after: S.slots.slice(), logLen };
+  moveSel = []; moveStep = "select"; save(); render();
 }
 
 function applyMove() {
   if (!S || !unlocked || !moveMode || S.phase === "done") return;
   const grid = $app.querySelector(".grid");
-  const note = document.createElement("p");
-  note.className = "warn";
-  note.textContent = moveFrom === null
-    ? "Mode replacement : touche le perso à déplacer."
-    : `Où va « ${S.slots[moveFrom]} » ? Case vide = déplacement, case occupée = échange (gratuit). Retouche-le pour annuler.`;
-  grid.before(note);
+  const sel = moveSel.slice().sort((a, b) => a - b);           // ordre du classement
+  const names = sel.map(i => S.slots[i]);
+  const canUndo = S.moveUndo && sameSlots(S.moveUndo.after, S.slots);
+  const bar = document.createElement("div");
+  let msg;
+  if (moveStep === "insert") msg = `Touche la place où « ${names.join(", ")} » ${names.length > 1 ? "doivent commencer" : "doit aller"}. Les autres persos se décalent.`;
+  else if (moveStep === "swap") msg = `Touche une case vide (déplacement) ou un perso (échange) pour « ${names[0]} ».`;
+  else msg = sel.length ? `Sélection (${sel.length}) : ${names.join(", ")}. Touche d'autres persos pour les ajouter, ou choisis une action.` : "Mode replacement : touche un ou plusieurs persos à déplacer.";
+  bar.innerHTML = `<p class="warn">${esc(msg)}</p><div class="row">
+    ${moveStep === "select" && sel.length ? `<button id="mvInsert">↕️ Insérer ailleurs (décale)</button>` : ""}
+    ${moveStep === "select" && sel.length === 1 ? `<button class="ghost" id="mvSwap">⇄ Échanger / case vide</button>` : ""}
+    ${moveStep !== "select" ? `<button class="ghost" id="mvBack">← Retour à la sélection</button>` : ""}
+    ${sel.length ? `<button class="ghost" id="mvClear">Tout désélectionner</button>` : ""}
+    ${canUndo ? `<button class="ghost" id="mvUndo">↩︎ Annuler le dernier replacement</button>` : ""}
+  </div>`;
+  grid.before(bar);
+  const on = (id, f) => { const el = document.getElementById(id); if (el) el.onclick = f; };
+  on("mvInsert", () => { moveStep = "insert"; render(); });
+  on("mvSwap", () => { moveStep = "swap"; render(); });
+  on("mvBack", () => { moveStep = "select"; render(); });
+  on("mvClear", () => { moveSel = []; moveStep = "select"; render(); });
+  on("mvUndo", () => {
+    if (!confirm("Annuler le dernier replacement du MJ ?")) return;
+    S.slots = S.moveUndo.before; S.log.length = S.moveUndo.logLen; S.moveUndo = null;
+    moveSel = []; moveStep = "select"; save(); render();
+  });
   $app.querySelectorAll(".slot").forEach(el => {
     const i = +el.dataset.i;
-    el.classList.add("click"); el.classList.remove("valid", "out", "sel");
-    if (i === moveFrom) el.classList.add("sel");
+    el.classList.add("click"); el.classList.remove("valid", "out", "sel", "opp");
+    if (moveSel.includes(i)) el.classList.add("sel");
     el.onclick = () => {
-      if (moveFrom === null) { if (S.slots[i]) { moveFrom = i; render(); } return; }
-      if (i === moveFrom) { moveFrom = null; render(); return; }
-      const a = S.slots[moveFrom], b = S.slots[i];
-      if (!confirm(b ? `Échanger « ${a} » (n°${moveFrom + 1}) et « ${b} » (n°${i + 1}) ?` : `Replacer « ${a} » du n°${moveFrom + 1} au n°${i + 1} ?`)) return;
-      S.slots[i] = a; S.slots[moveFrom] = b;
-      S.log.push({ m: 1, w: a, l: b, from: moveFrom, to: i });
-      moveFrom = null; save(); render();
+      if (moveStep === "select") {
+        if (!S.slots[i]) return;
+        moveSel = moveSel.includes(i) ? moveSel.filter(x => x !== i) : moveSel.concat(i);
+        return render();
+      }
+      if (moveSel.includes(i)) return;
+      if (moveStep === "swap") {
+        const from = sel[0], a = S.slots[from], b = S.slots[i];
+        if (!confirm(b ? `Échanger « ${a} » (n°${from + 1}) et « ${b} » (n°${i + 1}) ?` : `Replacer « ${a} » du n°${from + 1} au n°${i + 1} ?`)) return;
+        return commitMove({ m: 1, w: a, l: b, from, to: i }, () => { S.slots[i] = a; S.slots[from] = b; });
+      }
+      // insertion : on retire la sélection, puis on la réinsère d'un bloc à partir de la place touchée
+      const rest = S.slots.filter((_, k) => !moveSel.includes(k));
+      const t = Math.min(i, rest.length);
+      if (!confirm(`Insérer « ${names.join(", ")} » à partir du n°${t + 1} ? Les persos entre les deux se décalent.`)) return;
+      commitMove({ m: 2, names, to: t }, () => { S.slots = rest.slice(0, t).concat(names, rest.slice(t)); });
     };
   });
 }
