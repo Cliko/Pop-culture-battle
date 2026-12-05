@@ -3,40 +3,48 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Power Ranking – 50 personnages</title>
+<title>Pop Culture Battle – Power Ranking</title>
 <style>
-  :root { --bg:#0f1115; --card:#1a1d24; --line:#2a2f3a; --txt:#e8e8ec; --mut:#9aa0ad; --acc:#f5b301; --ok:#3ecf8e; --bad:#ff5c5c; }
+  :root { --bg:#0f1115; --card:#1a1d24; --line:#2a2f3a; --txt:#e8e8ec; --mut:#9aa0ad; --acc:#f5b301; --ok:#3ecf8e; --bad:#ff5c5c; --hl:#2a3a2f; }
   * { box-sizing:border-box; }
   body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--txt); }
-  main { max-width:960px; margin:0 auto; padding:16px; }
-  h1 { font-size:1.4rem; margin:.2em 0 .6em; } h2 { font-size:1.1rem; }
+  main { max-width:980px; margin:0 auto; padding:16px; }
+  h1 { font-size:1.35rem; margin:.2em 0 .5em; } h2 { font-size:1.05rem; margin:1.2em 0 .5em; }
   .muted { color:var(--mut); font-size:.9rem; }
   textarea, input { width:100%; background:var(--card); color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:10px; font:inherit; }
-  textarea { min-height:220px; }
-  button { background:var(--acc); color:#111; border:0; border-radius:8px; padding:10px 16px; font-weight:600; cursor:pointer; font:inherit; font-weight:600; }
+  textarea { min-height:160px; }
+  button { background:var(--acc); color:#111; border:0; border-radius:8px; padding:10px 16px; cursor:pointer; font:inherit; font-weight:600; }
   button.ghost { background:transparent; color:var(--txt); border:1px solid var(--line); }
+  button.ok { background:var(--ok); }
   button:disabled { opacity:.4; cursor:default; }
   .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:10px 0; }
-  .draw { background:linear-gradient(135deg,#2b2140,#1a2a3a); border:2px solid var(--acc); border-radius:14px; padding:22px; text-align:center; font-size:1.5rem; font-weight:700; margin:12px 0; position:sticky; top:0; z-index:2; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+  .pill { font-size:.8rem; border:1px solid var(--line); border-radius:99px; padding:4px 10px; color:var(--mut); }
+  .draw { background:linear-gradient(135deg,#2b2140,#1a2a3a); border:2px solid var(--acc); border-radius:14px; padding:18px; text-align:center; font-size:1.4rem; font-weight:700; margin:12px 0; }
+  .duel { display:grid; grid-template-columns:1fr auto 1fr; gap:10px; align-items:stretch; margin:12px 0; }
+  .fighter { background:var(--card); border:2px solid var(--line); border-radius:14px; padding:16px; text-align:center; display:flex; flex-direction:column; gap:10px; justify-content:space-between; }
+  .fighter .name { font-size:1.2rem; font-weight:700; }
+  .fighter .sub { color:var(--mut); font-size:.85rem; }
+  .vs { align-self:center; font-weight:900; color:var(--acc); font-size:1.3rem; }
   .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:6px; }
-  .slot { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px; min-height:44px; display:flex; gap:8px; align-items:center; cursor:pointer; font-size:.92rem; }
+  .slot { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px; min-height:42px; display:flex; gap:8px; align-items:center; font-size:.9rem; }
   .slot .n { color:var(--acc); font-weight:700; min-width:24px; }
-  .slot.filled { cursor:default; }
-  .slot.empty:hover { border-color:var(--acc); }
-  .swap .slot.filled { cursor:pointer; }
-  .slot.sel { border-color:var(--ok); box-shadow:0 0 0 2px var(--ok) inset; }
-  table { width:100%; border-collapse:collapse; font-size:.9rem; }
-  th, td { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; }
-  th { color:var(--mut); font-weight:600; position:sticky; top:0; background:var(--bg); }
-  td.num { text-align:center; }
-  .err { color:var(--bad); }
+  .slot.click { cursor:pointer; } .slot.click:hover { border-color:var(--acc); }
+  .slot.valid { background:var(--hl); border-color:var(--ok); }
+  .slot.out { opacity:.35; }
+  .slot.sel { box-shadow:0 0 0 2px var(--ok) inset; }
+  .slot.opp { box-shadow:0 0 0 2px var(--acc) inset; }
+  .log { font-size:.88rem; color:var(--mut); margin:0; padding-left:18px; }
+  .log b { color:var(--txt); }
+  .warn { color:var(--acc); } .err { color:var(--bad); }
+  ol.final { padding-left:28px; } ol.final li { margin:3px 0; }
 </style>
 </head>
 <body>
 <main id="app"></main>
 
 <script>
-// ===== À REMPLIR : les 50 personnages de la vidéo (un par ligne dans le tableau) =====
+// ===== Les 50 personnages de l'émission =====
 const CHARACTERS = [
   "Dark Vador", "Superman", "Galactus", "Sephiroth", "Meruem", "Kratos", "Doom Slayer",
   "Homelander", "Slenderman", "Voldemort", "Aku (Samouraï Jack)", "Sauron", "Ogrest (Wakfu)",
@@ -49,153 +57,258 @@ const CHARACTERS = [
   "Raven (DC)", "Magneto", "M. Indestructible", "Jean Grey (Phénix)", "Obi-Wan Kenobi",
   "Richard Aldana (Last Man)"
 ];
-// Deck rouge : persos écartés dans la vidéo ; on peut en piocher un à la place de la carte en cours
+// Deck rouge : persos écartés dans l'émission, piochés à la place d'une carte inclassable
 const EXTRA = [
   "Femto (Berserk)", "Satoru Gojo", "Adria (Stargate SG-1)", "Herbert (Donjon)", "Agent Smith",
   "Rodin (Bayonetta)", "Thanos", "Trigon", "Goultard le Barbare", "Dr Manhattan",
   "Gaunter O'Dimm", "Shao Kahn", "Yujiro Hanma", "Zygarde"
 ];
-// ======================================================================================
-
 const SWAPS = 5;
-const KEY = "power-ranking-v1";
+const KEY = "pop-culture-battle-v2";
+// =============================================
+
 const $app = document.getElementById("app");
-let S = load() || null;
+let S = load();
+let unlocked = false;     // MJ déverrouillé (pas sauvegardé : il faut ressaisir le mot de passe après un rechargement)
+let swapSel = [];         // sélection pour une revanche
 
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 function load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function lines(v) { return [...new Set(v.split("\n").map(s => s.trim()).filter(Boolean))]; }
 
+async function hash(pw) {
+  const salted = "pcb::" + pw;
+  try {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(salted));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+  } catch (e) { // contexte sans crypto.subtle : petit hash de repli
+    let h = 2166136261; for (const c of salted) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return "f" + (h >>> 0).toString(16);
+  }
+}
+async function askPassword(msg = "Mot de passe du maître du jeu :") {
+  const pw = prompt(msg);
+  if (pw === null) return false;
+  if (await hash(pw) === S.pw) return true;
+  alert("Mot de passe incorrect."); return false;
+}
+
+// ---------- Rendu ----------
 function render() {
   if (!S) return setup();
-  if (S.phase === "handoff") return handoff();
-  if (S.phase === "place") return place();
-  if (S.phase === "swap") return swap();
-  if (S.phase === "results") return results();
+  const p = S.phase;
+  if (p === "draw") return drawScreen();
+  if (p === "place") return placeScreen();
+  if (p === "swap") return swapScreen();
+  if (p === "done") return doneScreen();
+}
+
+function header(sub) {
+  const mouse = S.players.length ? `<span class="pill">🖱️ La souris : ${esc(S.players[S.turn % S.players.length])}</span>` : "";
+  return `<div class="top"><h1>Pop Culture Battle</h1>
+    <div class="row" style="margin:0">${mouse}
+      ${unlocked ? `<button class="ghost" id="newgame">Nouvelle partie</button><button class="ghost" id="lock">🔓 MJ — verrouiller</button>` : `<button class="ghost" id="unlock">🔒 Maître du jeu</button>`}
+    </div></div><p class="muted">${sub}</p>`;
+}
+function bindHeader() {
+  const u = document.getElementById("unlock"), l = document.getElementById("lock");
+  if (u) u.onclick = async () => { if (await askPassword()) { unlocked = true; render(); } };
+  if (l) l.onclick = () => { unlocked = false; swapSel = []; render(); };
+  const n = document.getElementById("newgame"); if (n) n.onclick = resetAll;
 }
 
 function setup(msg = "") {
   $app.innerHTML = `
-    <h1>Power Ranking – 50 personnages</h1>
-    <p class="muted">Chacun classe les personnages à l'aveugle : on pioche une carte, on la place définitivement de 1 à N sans connaître les suivantes. À la fin, ${SWAPS} échanges autorisés. Puis on compare.</p>
+    <h1>Pop Culture Battle</h1>
+    <p class="muted">Un seul classement commun, comme dans l'émission. Le maître du jeu pioche les cartes une par une, vous débattez en duels contre les persos déjà placés, puis il place la carte dans une case libre. Le placement est définitif. À la fin, ${SWAPS} échanges en duels revanche.</p>
+    <h2>Mot de passe du maître du jeu</h2>
+    <input id="pw" type="password" autocomplete="new-password" placeholder="Choisis un mot de passe">
+    <h2>Joueurs (optionnel, séparés par des virgules)</h2>
+    <p class="muted">Pour l'affichage de « qui a la souris » à chaque carte.</p>
+    <input id="players" placeholder="Augustin, Bob, Benzaie, Seb">
     <h2>Personnages (un par ligne)</h2>
-    <textarea id="chars" placeholder="Goku&#10;Superman&#10;...">${esc(CHARACTERS.join("\n"))}</textarea>
-    <h2>Deck rouge (optionnel)</h2>
-    <p class="muted">Si une carte est inclassable, on la défausse et on pioche ici à la place. Le classement garde le même nombre de places.</p>
-    <textarea id="extra" style="min-height:120px">${esc(EXTRA.join("\n"))}</textarea>
-    <h2>Joueurs (séparés par des virgules)</h2>
-    <input id="players" placeholder="Benjamin, Alice, Bob">
+    <textarea id="chars">${esc(CHARACTERS.join("\n"))}</textarea>
+    <h2>Deck rouge (un par ligne)</h2>
+    <textarea id="extra" style="min-height:110px">${esc(EXTRA.join("\n"))}</textarea>
     <p class="err">${esc(msg)}</p>
-    <div class="row"><button id="go">Commencer</button></div>`;
-  document.getElementById("go").onclick = () => {
-    const chars = [...new Set(document.getElementById("chars").value.split("\n").map(s => s.trim()).filter(Boolean))];
+    <div class="row"><button id="go">Lancer la partie</button></div>`;
+  document.getElementById("go").onclick = async () => {
+    const pw = document.getElementById("pw").value;
+    const chars = lines(document.getElementById("chars").value);
+    const extra = lines(document.getElementById("extra").value).filter(c => !chars.includes(c));
     const players = document.getElementById("players").value.split(",").map(s => s.trim()).filter(Boolean);
-    if (chars.length < 2) return setup("Ajoute au moins 2 personnages.");
-    if (!players.length) return setup("Ajoute au moins un joueur.");
-    const extra = [...new Set(document.getElementById("extra").value.split("\n").map(s => s.trim()).filter(Boolean))].filter(c => !chars.includes(c));
-    S = { chars, extra, players, cur: 0, rankings: {}, phase: "handoff" };
-    save(); render();
+    if (pw.length < 3) return setup("Mot de passe trop court (3 caractères minimum).");
+    if (chars.length < 2) return setup("Il faut au moins 2 personnages.");
+    S = { pw: await hash(pw), players, turn: 0, size: chars.length,
+          deck: shuffle(chars), red: shuffle(extra), slots: Array(chars.length).fill(null),
+          cur: null, log: [], swapsLeft: SWAPS, phase: "draw" };
+    unlocked = true; save(); render();
   };
 }
 
-function startTurn() {
-  S.deck = shuffle(S.chars);
-  S.red = shuffle(S.extra || []);
-  S.slots = Array(S.chars.length).fill(null);
-  S.swapsLeft = SWAPS; S.sel = null;
-  S.phase = "place"; save(); render();
+// ---------- Pioche ----------
+function drawScreen() {
+  const n = S.size - S.deck.length;
+  $app.innerHTML = header(`Carte ${n + 1} / ${S.size} · ${S.red.length} carte(s) rouge(s) en réserve`) + `
+    <div class="draw">🂠</div>
+    <div class="row">${unlocked ? `<button id="draw">Piocher la carte</button>` : `<span class="muted">En attente du maître du jeu…</span>`}</div>
+    ${rankingGrid()}${logBlock()}`;
+  bindHeader();
+  const d = document.getElementById("draw");
+  if (d) d.onclick = () => { S.cur = { card: S.deck.shift(), beats: [], loses: [], opp: null, force: false }; S.phase = "place"; nextOpponent(); save(); render(); };
 }
 
-function handoff() {
-  const p = S.players[S.cur];
-  $app.innerHTML = `
-    <h1>Au tour de ${esc(p)}</h1>
-    <p class="muted">Les autres, ne regardez pas l'écran 👀</p>
-    <div class="row"><button id="go">Je suis ${esc(p)}, c'est parti</button><button class="ghost" id="reset">Recommencer à zéro</button></div>`;
-  document.getElementById("go").onclick = startTurn;
-  document.getElementById("reset").onclick = resetAll;
+// ---------- Placement par duels ----------
+const idx = c => S.slots.indexOf(c);
+function bounds() {
+  const lo = Math.max(-1, ...S.cur.loses.map(idx)) + 1;          // doit être sous ceux qui le battent
+  const hi = Math.min(S.size, ...S.cur.beats.map(idx)) - 1;       // doit être au-dessus de ceux qu'il bat
+  return { lo, hi };
 }
+function candidates() { const { lo, hi } = bounds(); const out = []; for (let i = lo; i <= hi; i++) if (S.slots[i]) out.push(S.slots[i]); return out; }
+function nextOpponent() { const c = candidates(); S.cur.opp = c.length ? c[Math.floor((c.length - 1) / 2)] : null; }
+function validSlots() { const { lo, hi } = bounds(); const v = []; for (let i = lo; i <= hi; i++) if (!S.slots[i]) v.push(i); return v; }
 
-function grid(cls) {
-  return `<div class="grid ${cls}">` + S.slots.map((c, i) =>
-    `<div class="slot ${c ? "filled" : "empty"} ${S.sel === i ? "sel" : ""}" data-i="${i}"><span class="n">${i + 1}</span><span>${c ? esc(c) : ""}</span></div>`
-  ).join("") + `</div>`;
-}
-
-function place() {
-  const card = S.deck[0];
-  const left = S.deck.length;
-  $app.innerHTML = `
-    <h1>${esc(S.players[S.cur])} – placement</h1>
-    <p class="muted">Carte ${S.chars.length - left + 1} / ${S.chars.length}. Touche une case vide (1 = le plus puissant).</p>
-    <div class="draw">${esc(card)}</div>
-    <div class="row"><button class="ghost" id="red" ${S.red.length ? "" : "disabled"}>🟥 Carte rouge (${S.red.length} restantes)</button></div>
-    ${grid("")}`;
-  document.getElementById("red").onclick = () => {
-    if (!S.red.length || !confirm(`Défausser « ${card} » et piocher dans le deck rouge ?`)) return;
-    S.deck[0] = S.red.shift(); save(); render();
+function placeScreen() {
+  const c = S.cur, card = c.card, opp = c.opp;
+  const valid = validSlots();
+  const free = S.slots.map((x, i) => x ? -1 : i).filter(i => i >= 0);
+  const duelsDone = !opp;
+  let body;
+  if (opp && !c.force) {
+    body = `
+      <p class="muted">Duel ${c.beats.length + c.loses.length + 1} — débattez, puis le MJ tranche. Qui l'emporte en 1v1 ?</p>
+      <div class="duel">
+        <div class="fighter"><div><div class="name">${esc(card)}</div><div class="sub">nouvelle carte</div></div>
+          ${unlocked ? `<button id="winNew">${esc(card)} gagne</button>` : ""}</div>
+        <div class="vs">VS</div>
+        <div class="fighter"><div><div class="name">${esc(opp)}</div><div class="sub">classé n°${idx(opp) + 1}</div></div>
+          ${unlocked ? `<button id="winOpp">${esc(opp)} gagne</button>` : ""}</div>
+      </div>`;
+  } else {
+    const msg = valid.length
+      ? `Cases possibles d'après les duels : <b>${valid.map(i => i + 1).join(", ")}</b> (en vert).`
+      : `<span class="warn">Aucune case libre entre ceux qu'il bat et ceux qui le battent : pas assez de marge ! Place-le où tu peux, un échange corrigera peut-être ça à la fin.</span>`;
+    body = `<div class="draw">${esc(card)}</div><p>${c.force ? "Placement direct : choisis n'importe quelle case libre." : msg}</p>`;
+  }
+  const highlight = new Set(c.force ? free : (duelsDone ? (valid.length ? valid : free) : []));
+  $app.innerHTML = header(`Carte ${S.size - S.deck.length} / ${S.size}`) + `
+    ${opp && !c.force ? `<div class="draw" style="font-size:1.1rem;padding:10px">${esc(card)}</div>` : ""}
+    ${body}
+    ${unlocked ? `<div class="row">
+      ${!c.force && !duelsDone ? `<button class="ghost" id="force">Placer directement</button>` : ""}
+      <button class="ghost" id="red" ${S.red.length ? "" : "disabled"}>🟥 Carte rouge (${S.red.length})</button>
+      ${c.beats.length + c.loses.length ? `<button class="ghost" id="undo">↩︎ Annuler le dernier duel</button>` : ""}
+    </div>
+    <p class="muted">Astuce MJ : touche un perso déjà classé pour en faire le prochain adversaire.</p>` : ""}
+    ${rankingGrid(highlight, opp)}${logBlock()}`;
+  bindHeader();
+  if (!unlocked) return;
+  const duel = (newWins) => {
+    (newWins ? c.beats : c.loses).push(opp);
+    S.log.push({ w: newWins ? card : opp, l: newWins ? opp : card });
+    nextOpponent(); save(); render();
   };
-  $app.querySelectorAll(".slot.empty").forEach(el => el.onclick = () => {
+  const on = (id, f) => { const el = document.getElementById(id); if (el) el.onclick = f; };
+  on("winNew", () => duel(true));
+  on("winOpp", () => duel(false));
+  on("force", () => { c.force = true; save(); render(); });
+  on("undo", () => {
+    const last = S.log.pop(); if (!last) return;
+    const other = last.w === card ? last.l : last.w;
+    c.beats = c.beats.filter(x => x !== other); c.loses = c.loses.filter(x => x !== other);
+    c.force = false; c.opp = other; save(); render();
+  });
+  on("red", () => {
+    if (!confirm(`Carte rouge : défausser « ${card} » et piocher dans le deck rouge ?`)) return;
+    const n = c.beats.length + c.loses.length; S.log.splice(S.log.length - n, n);
+    S.cur = { card: S.red.shift(), beats: [], loses: [], opp: null, force: false }; nextOpponent(); save(); render();
+  });
+  $app.querySelectorAll(".slot").forEach(el => el.onclick = () => {
     const i = +el.dataset.i;
-    if (!confirm(`Placer « ${card} » en n°${i + 1} ?`)) return;
-    S.slots[i] = card; S.deck.shift();
-    if (!S.deck.length) S.phase = "swap";
-    save(); render();
+    if (S.slots[i]) { // choisir l'adversaire du prochain duel
+      if (S.slots[i] === card || c.beats.includes(S.slots[i]) || c.loses.includes(S.slots[i])) return;
+      c.opp = S.slots[i]; c.force = false; save(); render(); return;
+    }
+    if (!highlight.has(i)) return;
+    if (!confirm(`Placer « ${card} » en n°${i + 1} ? C'est définitif.`)) return;
+    S.slots[i] = card; S.cur = null; S.turn++;
+    S.phase = S.deck.length ? "draw" : "swap"; save(); render();
   });
 }
 
-function swap() {
-  $app.innerHTML = `
-    <h1>${esc(S.players[S.cur])} – échanges</h1>
-    <p class="muted">Échanges restants : <b>${S.swapsLeft}</b>. Touche deux personnages pour les intervertir.</p>
-    <div class="row"><button id="done">Valider mon classement</button></div>
-    ${grid("swap")}`;
+// ---------- Échanges (revanches) ----------
+function swapScreen() {
+  let body = "";
+  if (swapSel.length === 2) {
+    const [a, b] = swapSel.slice().sort((x, y) => x - y); // a = mieux classé
+    const A = S.slots[a], B = S.slots[b];
+    body = `<p class="muted">Revanche : si le moins bien classé gagne, ils échangent leurs places (1 échange utilisé).</p>
+      <div class="duel">
+        <div class="fighter"><div><div class="name">${esc(A)}</div><div class="sub">n°${a + 1}</div></div><button id="wA">${esc(A)} gagne</button></div>
+        <div class="vs">VS</div>
+        <div class="fighter"><div><div class="name">${esc(B)}</div><div class="sub">n°${b + 1}</div></div><button id="wB">${esc(B)} gagne</button></div>
+      </div><div class="row"><button class="ghost" id="cancel">Annuler</button></div>`;
+  }
+  $app.innerHTML = header(`Classement complet ! Échanges restants : <b>${S.swapsLeft}</b> / ${SWAPS}.`) + `
+    ${unlocked ? (swapSel.length < 2 ? `<p>Le MJ touche deux personnages pour lancer une revanche.</p>` : body) +
+      `<div class="row"><button class="ok" id="finish">Valider le classement final</button></div>` : `<p class="muted">Phase des échanges, en attente du maître du jeu…</p>`}
+    ${rankingGrid(new Set(), null, swapSel)}${logBlock()}`;
+  bindHeader();
+  if (!unlocked) return;
   $app.querySelectorAll(".slot").forEach(el => el.onclick = () => {
     if (!S.swapsLeft) return;
     const i = +el.dataset.i;
-    if (S.sel === null) S.sel = i;
-    else if (S.sel === i) S.sel = null;
-    else { [S.slots[S.sel], S.slots[i]] = [S.slots[i], S.slots[S.sel]]; S.sel = null; S.swapsLeft--; }
-    save(); render();
+    if (swapSel.includes(i)) swapSel = swapSel.filter(x => x !== i);
+    else if (swapSel.length < 2) swapSel.push(i);
+    render();
   });
-  document.getElementById("done").onclick = () => {
-    S.rankings[S.players[S.cur]] = S.slots.slice();
-    S.cur++;
-    S.phase = S.cur < S.players.length ? "handoff" : "results";
-    save(); render();
-  };
+  const on = (id, f) => { const el = document.getElementById(id); if (el) el.onclick = f; };
+  on("cancel", () => { swapSel = []; render(); });
+  on("wA", () => { const [a, b] = swapSel.slice().sort((x, y) => x - y); S.log.push({ w: S.slots[a], l: S.slots[b], r: 1 }); swapSel = []; save(); render(); });
+  on("wB", () => {
+    const [a, b] = swapSel.slice().sort((x, y) => x - y);
+    S.log.push({ w: S.slots[b], l: S.slots[a], r: 1, s: 1 });
+    [S.slots[a], S.slots[b]] = [S.slots[b], S.slots[a]]; S.swapsLeft--; swapSel = []; save(); render();
+  });
+  on("finish", () => { if (confirm("Valider le classement final ?")) { S.phase = "done"; save(); render(); } });
 }
 
-function results() {
-  const ps = S.players;
-  const all = [...new Set(ps.flatMap(p => S.rankings[p]))];
-  const rows = all.map(c => {
-    const ranks = ps.map(p => { const i = S.rankings[p].indexOf(c); return i < 0 ? null : i + 1; });
-    const got = ranks.filter(x => x !== null);
-    if (got.length < ranks.length) return { c, ranks, avg: Infinity, spread: "–" };
-    const avg = ranks.reduce((a, b) => a + b, 0) / ranks.length;
-    const spread = Math.max(...ranks) - Math.min(...ranks);
-    return { c, ranks, avg, spread };
-  }).sort((a, b) => a.avg - b.avg);
-  $app.innerHTML = `
-    <h1>Résultats</h1>
-    <p class="muted">Trié par rang moyen. « Écart » = désaccord max entre joueurs.</p>
-    <div class="row"><button id="copy">Copier en texte</button><button class="ghost" id="reset">Nouvelle partie</button></div>
-    <div style="overflow-x:auto"><table>
-      <tr><th>#</th><th>Personnage</th>${ps.map(p => `<th>${esc(p)}</th>`).join("")}<th>Moy.</th><th>Écart</th></tr>
-      ${rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.c)}</td>${r.ranks.map(x => `<td class="num">${x ?? "–"}</td>`).join("")}<td class="num">${isFinite(r.avg) ? r.avg.toFixed(1) : "–"}</td><td class="num">${r.spread}</td></tr>`).join("")}
-    </table></div>`;
-  document.getElementById("reset").onclick = resetAll;
+// ---------- Fin ----------
+function doneScreen() {
+  $app.innerHTML = header("Classement final") + `
+    <div class="row"><button id="copy">Copier le classement</button></div>
+    <ol class="final">${S.slots.map(c => `<li>${esc(c)}</li>`).join("")}</ol>
+    ${logBlock(true)}`;
+  bindHeader();
   document.getElementById("copy").onclick = () => {
-    const txt = rows.map((r, i) => `${i + 1}. ${r.c} (moy. ${isFinite(r.avg) ? r.avg.toFixed(1) : "–"} – ${ps.map((p, k) => `${p}: ${r.ranks[k] ?? "–"}`).join(", ")})`).join("\n");
+    const txt = S.slots.map((c, i) => `${i + 1}. ${c}`).join("\n");
     navigator.clipboard?.writeText(txt).then(() => alert("Copié !"), () => prompt("Copie ce texte :", txt));
   };
 }
 
-function resetAll() {
+// ---------- Blocs communs ----------
+function rankingGrid(highlight = new Set(), opp = null, sel = []) {
+  const card = S.cur && S.cur.card;
+  const b = S.phase === "place" && S.cur && !S.cur.force && !S.cur.opp ? bounds() : null;
+  return `<h2>Classement</h2><div class="grid">` + S.slots.map((c, i) => {
+    const cls = ["slot", unlocked ? "click" : "", highlight.has(i) ? "valid" : "",
+      b && (i < b.lo || i > b.hi) ? "out" : "", c && c === opp ? "opp" : "", sel.includes(i) ? "sel" : ""].join(" ");
+    return `<div class="${cls}" data-i="${i}"><span class="n">${i + 1}</span><span>${c ? esc(c) : ""}</span></div>`;
+  }).join("") + `</div>`;
+}
+function logBlock(all = false) {
+  if (!S.log.length) return "";
+  const items = (all ? S.log : S.log.slice(-8)).slice().reverse();
+  return `<h2>${all ? "Tous les duels" : "Derniers duels"}</h2><ul class="log">` +
+    items.map(d => `<li>${d.r ? "⚔️ Revanche : " : ""}<b>${esc(d.w)}</b> bat ${esc(d.l)}${d.s ? " → échange" : ""}</li>`).join("") + `</ul>`;
+}
+
+async function resetAll() {
+  if (!(await askPassword("Mot de passe du MJ pour effacer la partie :"))) return;
   if (!confirm("Effacer la partie en cours ?")) return;
-  S = null; try { localStorage.removeItem(KEY); } catch (e) {} render();
+  S = null; unlocked = false; swapSel = []; try { localStorage.removeItem(KEY); } catch (e) {} render();
 }
 
 render();

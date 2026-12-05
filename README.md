@@ -1,13 +1,15 @@
 # Pop Culture Battle
 
-Power ranking à l'aveugle des 50 personnages de fiction de la vidéo
+Power ranking des 50 personnages de fiction de la vidéo
 « Les 50 personnages de fiction les plus puissants de tous les temps »
-(TheGreatReview, Bob Lennon, Benzaie, Sébastien Rassiat).
+(TheGreatReview, Bob Lennon, Benzaie, Sébastien Rassiat), avec le déroulé de l'émission.
 
-## Règles
-- Chaque joueur pioche les cartes une par une et place chaque personnage de façon définitive (1 = le plus puissant).
-- Carte inclassable ? « Carte rouge » : on la défausse et on pioche dans le deck rouge.
-- Une fois les 50 placés : 5 échanges autorisés.
-- Résultats : rang de chaque joueur, rang moyen et écart.
+## Déroulé
+1. Le **maître du jeu** crée la partie avec un mot de passe. Lui seul peut piocher, trancher et placer. « Verrouiller » repasse l'écran en lecture seule.
+2. Une carte est piochée. On la **débat en duels** contre les persos déjà classés : l'app propose un adversaire au milieu de la zone possible, le MJ dit qui gagne, et la zone se resserre.
+3. Le MJ place la carte dans une **case libre** de la zone (en vert). Le placement est définitif. S'il n'y a plus de place, c'est le « pas assez de marge » de l'émission : on la met où on peut.
+4. **Carte rouge** : on défausse un perso inclassable et on pioche dans le deck rouge.
+5. Une fois les 50 placés : **5 échanges** sous forme de revanches. Si le moins bien classé gagne, ils échangent leurs places.
+6. Classement final et historique de tous les duels.
 
-Tout tient dans `index.html` (aucune dépendance). La liste des personnages est en haut du script et modifiable depuis l'écran de départ.
+Note : le site est statique (GitHub Pages). Le mot de passe sert de verrou de partie, pas de vraie sécurité.
