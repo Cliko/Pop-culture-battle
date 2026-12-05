@@ -68,6 +68,8 @@ const EXTRA = [
   "Capitaine Haddock", "Gaston Lagaffe", "Iznogoud", "Largo Winch", "Blueberry", "Valérian"
 ];
 const SWAPS = 5;
+// Empreinte du mot de passe MJ (SHA-256, + repli si crypto.subtle est indisponible)
+const GM_HASHES = ["5f9df922f1693d74e939158d130ba455f576390db231472bb43649952a4749d2", "fc32d00c7"];
 const KEY = "pop-culture-battle-v3";
 // =============================================
 
@@ -95,7 +97,7 @@ async function hash(pw) {
 async function askPassword(msg = "Mot de passe du maître du jeu :") {
   const pw = prompt(msg);
   if (pw === null) return false;
-  if (await hash(pw) === S.pw) return true;
+  if (GM_HASHES.includes(await hash(pw))) return true;
   alert("Mot de passe incorrect."); return false;
 }
 
@@ -131,7 +133,7 @@ function setup(msg = "") {
     <h1>Pop Culture Battle</h1>
     <p class="muted">Un seul classement commun, comme dans l'émission. Le maître du jeu pioche les cartes une par une, vous débattez en duels contre les persos déjà placés, puis il place la carte dans une case libre. Le placement est définitif. À la fin, ${SWAPS} échanges en duels revanche.</p>
     <h2>Mot de passe du maître du jeu</h2>
-    <input id="pw" type="password" autocomplete="new-password" placeholder="Choisis un mot de passe">
+    <input id="pw" type="password" autocomplete="current-password" placeholder="Mot de passe du MJ">
     <h2>Joueurs (optionnel, séparés par des virgules)</h2>
     <p class="muted">Pour l'affichage de « qui a la souris » à chaque carte.</p>
     <input id="players" placeholder="Augustin, Bob, Benzaie, Seb">
@@ -146,9 +148,9 @@ function setup(msg = "") {
     const chars = lines(document.getElementById("chars").value);
     const extra = lines(document.getElementById("extra").value).filter(c => !chars.includes(c));
     const players = document.getElementById("players").value.split(",").map(s => s.trim()).filter(Boolean);
-    if (pw.length < 3) return setup("Mot de passe trop court (3 caractères minimum).");
+    if (!GM_HASHES.includes(await hash(pw))) return setup("Mot de passe du MJ incorrect.");
     if (chars.length < 2) return setup("Il faut au moins 2 personnages.");
-    S = { pw: await hash(pw), players, turn: 0, size: chars.length,
+    S = { players, turn: 0, size: chars.length,
           deck: shuffle(chars), red: shuffle(extra), slots: Array(chars.length).fill(null),
           cur: null, log: [], swapsLeft: SWAPS, phase: "draw" };
     unlocked = true; save(); render();
