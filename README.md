@@ -10,6 +10,7 @@ Power ranking des 50 personnages de fiction de la vidéo
 3. Le MJ place la carte dans une **case libre** de la zone (en vert). Le placement est définitif. S'il n'y a plus de place, c'est le « pas assez de marge » de l'émission : on la met où on peut.
 4. **Carte rouge** : on défausse un perso inclassable et on pioche dans le deck rouge.
 5. Une fois les 50 placés : **5 échanges** sous forme de revanches. Si le moins bien classé gagne, ils échangent leurs places.
-6. Classement final et historique de tous les duels.
+6. À tout moment avant la validation finale, le **MJ peut replacer** un perso avec « ✋ Replacer » : case vide = déplacement, case occupée = échange. C'est gratuit (hors des 5 échanges) et noté dans l'historique.
+7. Classement final et historique de tous les duels.
 
 Note : le site est statique (GitHub Pages). Le mot de passe sert de verrou de partie, pas de vraie sécurité.

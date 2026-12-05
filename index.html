@@ -71,6 +71,7 @@ const $app = document.getElementById("app");
 let S = load();
 let unlocked = false;     // MJ déverrouillé (pas sauvegardé : il faut ressaisir le mot de passe après un rechargement)
 let swapSel = [];         // sélection pour une revanche
+let moveMode = false, moveFrom = null; // replacement libre par le MJ
 
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 function load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
@@ -98,23 +99,26 @@ async function askPassword(msg = "Mot de passe du maître du jeu :") {
 function render() {
   if (!S) return setup();
   const p = S.phase;
-  if (p === "draw") return drawScreen();
-  if (p === "place") return placeScreen();
-  if (p === "swap") return swapScreen();
-  if (p === "done") return doneScreen();
+  if (p === "done") doneScreen();
+  else if (p === "draw") drawScreen();
+  else if (p === "place") placeScreen();
+  else if (p === "swap") swapScreen();
+  applyMove();
 }
 
 function header(sub) {
   const mouse = S.players.length ? `<span class="pill">🖱️ La souris : ${esc(S.players[S.turn % S.players.length])}</span>` : "";
   return `<div class="top"><h1>Pop Culture Battle</h1>
     <div class="row" style="margin:0">${mouse}
+      ${unlocked && S.phase !== "done" ? `<button class="${moveMode ? "ok" : "ghost"}" id="move">✋ Replacer${moveMode ? " : ON" : ""}</button>` : ""}
       ${unlocked ? `<button class="ghost" id="newgame">Nouvelle partie</button><button class="ghost" id="lock">🔓 MJ — verrouiller</button>` : `<button class="ghost" id="unlock">🔒 Maître du jeu</button>`}
     </div></div><p class="muted">${sub}</p>`;
 }
 function bindHeader() {
   const u = document.getElementById("unlock"), l = document.getElementById("lock");
   if (u) u.onclick = async () => { if (await askPassword()) { unlocked = true; render(); } };
-  if (l) l.onclick = () => { unlocked = false; swapSel = []; render(); };
+  if (l) l.onclick = () => { unlocked = false; swapSel = []; moveMode = false; moveFrom = null; render(); };
+  const m = document.getElementById("move"); if (m) m.onclick = () => { moveMode = !moveMode; moveFrom = null; swapSel = []; render(); };
   const n = document.getElementById("newgame"); if (n) n.onclick = resetAll;
 }
 
@@ -215,14 +219,16 @@ function placeScreen() {
   on("winOpp", () => duel(false));
   on("force", () => { c.force = true; save(); render(); });
   on("undo", () => {
-    const last = S.log.pop(); if (!last) return;
+    let k = S.log.length - 1; while (k >= 0 && (S.log[k].m || S.log[k].r || (S.log[k].w !== card && S.log[k].l !== card))) k--;
+    if (k < 0) return;
+    const last = S.log.splice(k, 1)[0];
     const other = last.w === card ? last.l : last.w;
     c.beats = c.beats.filter(x => x !== other); c.loses = c.loses.filter(x => x !== other);
     c.force = false; c.opp = other; save(); render();
   });
   on("red", () => {
     if (!confirm(`Carte rouge : défausser « ${card} » et piocher dans le deck rouge ?`)) return;
-    const n = c.beats.length + c.loses.length; S.log.splice(S.log.length - n, n);
+    S.log = S.log.filter(d => d.m || d.r || (d.w !== card && d.l !== card));
     S.cur = { card: S.red.shift(), beats: [], loses: [], opp: null, force: false }; nextOpponent(); save(); render();
   });
   $app.querySelectorAll(".slot").forEach(el => el.onclick = () => {
@@ -302,7 +308,33 @@ function logBlock(all = false) {
   if (!S.log.length) return "";
   const items = (all ? S.log : S.log.slice(-8)).slice().reverse();
   return `<h2>${all ? "Tous les duels" : "Derniers duels"}</h2><ul class="log">` +
-    items.map(d => `<li>${d.r ? "⚔️ Revanche : " : ""}<b>${esc(d.w)}</b> bat ${esc(d.l)}${d.s ? " → échange" : ""}</li>`).join("") + `</ul>`;
+    items.map(d => d.m ? `<li>✋ MJ : <b>${esc(d.w)}</b> ${d.l ? `↔ <b>${esc(d.l)}</b> (n°${d.from + 1} ↔ n°${d.to + 1})` : `replacé du n°${d.from + 1} au n°${d.to + 1}`}</li>` :
+      `<li>${d.r ? "⚔️ Revanche : " : ""}<b>${esc(d.w)}</b> bat ${esc(d.l)}${d.s ? " → échange" : ""}</li>`).join("") + `</ul>`;
+}
+
+function applyMove() {
+  if (!S || !unlocked || !moveMode || S.phase === "done") return;
+  const grid = $app.querySelector(".grid");
+  const note = document.createElement("p");
+  note.className = "warn";
+  note.textContent = moveFrom === null
+    ? "Mode replacement : touche le perso à déplacer."
+    : `Où va « ${S.slots[moveFrom]} » ? Case vide = déplacement, case occupée = échange (gratuit). Retouche-le pour annuler.`;
+  grid.before(note);
+  $app.querySelectorAll(".slot").forEach(el => {
+    const i = +el.dataset.i;
+    el.classList.add("click"); el.classList.remove("valid", "out", "sel");
+    if (i === moveFrom) el.classList.add("sel");
+    el.onclick = () => {
+      if (moveFrom === null) { if (S.slots[i]) { moveFrom = i; render(); } return; }
+      if (i === moveFrom) { moveFrom = null; render(); return; }
+      const a = S.slots[moveFrom], b = S.slots[i];
+      if (!confirm(b ? `Échanger « ${a} » (n°${moveFrom + 1}) et « ${b} » (n°${i + 1}) ?` : `Replacer « ${a} » du n°${moveFrom + 1} au n°${i + 1} ?`)) return;
+      S.slots[i] = a; S.slots[moveFrom] = b;
+      S.log.push({ m: 1, w: a, l: b, from: moveFrom, to: i });
+      moveFrom = null; save(); render();
+    };
+  });
 }
 
 async function resetAll() {
